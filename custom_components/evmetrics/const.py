@@ -34,4 +34,6 @@ BLUEPRINT_FOLDER = "evmetrics"
 # dashboard e os blueprints usam. Subir junto quando o pacote passar a depender de uma chave nova.
 # 1.1: câmeras pela internet (live_select, live_state, video_last, video_event).
 # 1.2: autonomia estimada, dispersão/snapshots das células e evolução do balanceamento.
-MIN_APP_VERSION = "1.2"
+# 1.3: motorista provável pela posição do banco e espelhos, e última restauração do banco (driver_profile,
+#      driver_seat_restore, driver_seat_restore_at).
+MIN_APP_VERSION = "1.3"

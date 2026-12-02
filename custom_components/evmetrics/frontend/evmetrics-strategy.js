@@ -83,6 +83,9 @@ const KEYS = {
   AWAKE: "BODYWORK_BATTERY_POWER",
   DCDC: "ENERGY_DC_WORK_MODE",
   LOCK: "OTA_LF_DOOR_LOCK",
+  // motorista provável (posição do banco/espelhos salva no app) e última restauração do banco (app 1.3+)
+  DRIVER: "DRIVER_PROFILE",
+  SEAT_RESTORE_AT: "DRIVER_SEAT_RESTORE_AT",
   DOOR_LF: "BODYWORK_LEFT_HAND_FRONT_DOOR",
   DOOR_RF: "BODYWORK_RIGHT_HAND_FRONT_DOOR",
   TRUNK: "BODYWORK_LUGGAGE_DOOR",
@@ -190,7 +193,7 @@ const GROUP_RULES = [
   ],
   ["viagem", /^(statistic_(total_mileage|dd_mileage|driving_time|total_elec)|instrument_dd_last_50km)/],
   ["conducao", /^(gearbox_|speed_|sensor_|set_dr_|energy_(operation|road)|engine_power$|bodywork_steering|adas_|drive_mode$|instrument_2in1_fault)/],
-  ["carroceria", /^(bodywork_|ac_|light_|ota_|energy_dc|instrument_dd_|can_)/],
+  ["carroceria", /^(bodywork_|body_|driver_|ac_|light_|ota_|energy_dc|instrument_dd_|can_)/],
 ];
 
 /** Grupo da aba "Todos" para a chave do app. */
@@ -496,6 +499,8 @@ function viewCarro(c) {
     c.known(c.tile(KEYS.DRIVE_MODE, "Modo", { icon: "mdi:car-cog" })),
     c.known(c.tile(KEYS.SPEED, "Velocidade", { icon: "mdi:speedometer" })),
     c.tile(KEYS.ODO, "Hodômetro", { icon: "mdi:counter" }),
+    c.known(c.tile(KEYS.DRIVER, "Motorista", { icon: "mdi:account-tie" })),
+    c.known(c.tile(KEYS.SEAT_RESTORE_AT, "Banco restaurado", { icon: "mdi:car-seat" })),
   ]);
 
   const mapa = c.id(KEYS.LOCATION)

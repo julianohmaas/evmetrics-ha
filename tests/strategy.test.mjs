@@ -191,6 +191,29 @@ test("câmeras pela internet: seções próprias, Push só se existirem e sem re
   assert.ok(!JSON.stringify(d2).includes("Câmeras pela internet"));
 });
 
+test("câmeras da rede de casa só aparecem com o carro no Wi-Fi (NET_ROUTE)", async () => {
+  const wifiOnly = (cards) =>
+    cards.every((x) => (x.visibility || []).some((c) => c.entity === "sensor.byd_seal_net_route" && c.state === "wifi"));
+  const sentinelaDe = async (keys) => {
+    const v = vehicle(keys);
+    v.cameras = ["camera.seal_cameras", "camera.seal_dvr"];
+    const d = await generateDashboard({}, hassWith(v));
+    check(d, v);
+    return d.views.find((x) => x.path === "sentinela");
+  };
+
+  const com = await sentinelaDe(["SENTINEL_STATE", "NET_ROUTE"]);
+  const s = com.sections.find((x) => x.cards.some((c) => c.type === "heading" && c.heading === "Ao vivo"));
+  const i = s.cards.findIndex((c) => c.type === "heading" && c.heading === "Ao vivo");
+  assert.ok(wifiOnly(s.cards.slice(i)), "título e câmeras da seção Ao vivo condicionados ao Wi-Fi");
+  assert.ok(under(com, "Ao vivo").every((x) => x.visibility.some((c) => c.state_not)), "continua escondendo indisponível");
+
+  // app antigo, sem a chave: a seção fica como antes (sem condição de rede)
+  const sem = await sentinelaDe(["SENTINEL_STATE"]);
+  assert.ok(!JSON.stringify(sem).includes("net_route"));
+  assert.equal(under(sem, "Ao vivo").length, 2);
+});
+
 test("abas em 3 colunas: seções empilhadas e larguras certas nas seções de 2 colunas", async () => {
   const v = vehicle(Object.keys(KEYS).concat(["BMS_CHARGE_COUNT"]));
   v.cameras = ["camera.seal_cameras", "camera.seal_dvr"];

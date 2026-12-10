@@ -147,6 +147,7 @@ const KEYS = {
   // app, conexão e sentinela
   CONNECTED: "connected",
   LAST_SENT: "last_sent",
+  NET_ROUTE: "net_route",
   LOCATION: "location",
   SENTINEL_STATE: "sentinel_state",
   SENTINEL_SWITCH: "sentinel_switch",
@@ -182,7 +183,7 @@ const GROUPS = {
 // para que chaves novas do app da mesma família caiam no grupo certo; o que não casa vai para "Outros".
 const GROUP_RULES = [
   ["sentinela", /^(sentinel_|live_|video_)/],
-  ["conexao", /^(connected|last_sent|location)/],
+  ["conexao", /^(connected|last_sent|net_route|location)/],
   ["motores", /^(gb_|engine_(front|rear)_|can_(motor|inverter)_|uds_)|driver_motor_current$/],
   ["recarga", /^(charging|last_charge$|charge_event$)/],
   ["pneus", /tyre/],
@@ -631,10 +632,15 @@ function viewSentinela(c) {
       ])
     : null;
 
-  // câmeras ao vivo (opção da integração): somem enquanto estão indisponíveis (carro fora da rede)
+  // câmeras ao vivo (opção da integração): MJPEG da rede de casa. A câmera MJPEG nunca fica "unavailable" no HA, então
+  // fora de casa o player ficava em "Conectando" para sempre: com a chave NET_ROUTE (app 1.5) a seção inteira só
+  // aparece com o carro no Wi-Fi (rota "4G" ou carro offline = escondida). Sem a chave (app antigo), como antes.
   // as câmeras Push têm a seção delas (pushCameras): não repetem aqui se também estiverem na opção
   const cams = (c.v.cameras || []).filter((e) => e !== PUSH_LIVE && e !== PUSH_ALERT);
-  const aoVivo = cams.length
+  const route = c.id(KEYS.NET_ROUTE);
+  const onWifi = (card) =>
+    route ? { ...card, visibility: [...(card.visibility || []), { condition: "state", entity: route, state: "wifi" }] } : card;
+  const aoVivoSection = cams.length
     ? c.section(
         "Ao vivo",
         "mdi:video",
@@ -649,6 +655,8 @@ function viewSentinela(c) {
         )
       )
     : null;
+  // a seção é achatada pelo c.stack junto com a das câmeras pela internet: a condição vai em cada cartão (e no título)
+  const aoVivo = aoVivoSection ? { ...aoVivoSection, cards: aoVivoSection.cards.map(onWifi) } : null;
 
   // colunas: estado e foto | último alerta e disparos | câmeras pela internet e ao vivo
   const push = pushCameras(c);

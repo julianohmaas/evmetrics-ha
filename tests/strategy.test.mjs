@@ -305,7 +305,7 @@ test("entry_id vai no pedido ao websocket", async () => {
   assert.equal(sent.entry_id, "xyz");
 });
 
-test("células da 12 V: tensão e % no Carro, gráfico em Gráficos, grupo Carroceria em Todos", async () => {
+test("12 V: células, carga e saúde no Carro, gráficos em Gráficos, grupo Carroceria em Todos", async () => {
   const v = vehicle(Object.keys(KEYS));
   const d = await generateDashboard({}, hassWith(v));
   check(d, v);
@@ -313,10 +313,14 @@ test("células da 12 V: tensão e % no Carro, gráfico em Gráficos, grupo Carro
   const glance = (title) => cards("carro").find((x) => x.type === "glance" && x.title === title);
   const ids = (n) => [1, 2, 3, 4].map((i) => `sensor.byd_seal_battery_12v_cell${i}_${n}`);
   assert.deepEqual(glance("Células 12 V (V)").entities.map((x) => x.entity), ids("v"));
-  assert.deepEqual(glance("Células 12 V (%)").entities.map((x) => x.entity), ids("pct"));
+  assert.ok(!glance("Células 12 V (%)"), "sem o % por célula do app 1.6");
+  for (const k of ["soc", "soh"]) {
+    assert.ok(cards("carro").some((x) => x.entity === `sensor.byd_seal_battery_12v_${k}`), `${k} da 12 V no Carro`);
+  }
   assert.ok(cards("carro").some((x) => x.entity === "sensor.byd_seal_battery_12v_flags"), "estados da 12 V no Carro");
   const stats = cards("graficos").find((x) => x.title === "Células 12 V (14 dias)");
   assert.deepEqual(stats.entities.map((x) => x.entity), ids("v"));
+  assert.ok(cards("graficos").some((x) => x.title === "Carga 12 V (14 dias)"));
   const todos = cards("todos");
   const carroceria = todos[todos.findIndex((x) => x.heading === "Carroceria e 12 V") + 1].entities.map((x) => x.entity);
   assert.ok(carroceria.includes("sensor.byd_seal_battery_12v_flags"), "battery_12v_* em Carroceria e 12 V");

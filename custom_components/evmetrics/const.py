@@ -37,5 +37,6 @@ BLUEPRINT_FOLDER = "evmetrics"
 # 1.3: motorista provável pela posição do banco e espelhos, e última restauração do banco (driver_profile,
 #      driver_seat_restore, driver_seat_restore_at).
 # 1.5: rede do envio (net_route, Wi-Fi ou 4G): esconde as câmeras MJPEG da rede de casa com o carro no 4G.
-# 1.6: células da bateria 12 V (battery_12v_cell1..4_v, battery_12v_cell1..4_pct, battery_12v_flags).
-MIN_APP_VERSION = "1.6"
+# 1.6: células da bateria 12 V (battery_12v_cell1..4_v, battery_12v_flags).
+# 1.7: carga e saúde da 12 V (battery_12v_soc, battery_12v_soh), no lugar dos battery_12v_cell1..4_pct do 1.6.
+MIN_APP_VERSION = "1.7"

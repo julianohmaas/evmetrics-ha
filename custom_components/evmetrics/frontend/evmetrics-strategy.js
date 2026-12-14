@@ -82,15 +82,13 @@ const KEYS = {
   V12: "OTA_BATTERY_POWER_VOLTAGE",
   AWAKE: "BODYWORK_BATTERY_POWER",
   DCDC: "ENERGY_DC_WORK_MODE",
-  // células da bateria 12 V LFP 4S: tensão, valor por célula (%) e máscara de estados (app 1.6+)
+  // bateria 12 V LFP 4S: tensão das células (app 1.6+), carga e saúde (app 1.7+) e máscara de estados
   V12_C1: "BATTERY_12V_CELL1_V",
   V12_C2: "BATTERY_12V_CELL2_V",
   V12_C3: "BATTERY_12V_CELL3_V",
   V12_C4: "BATTERY_12V_CELL4_V",
-  V12_P1: "BATTERY_12V_CELL1_PCT",
-  V12_P2: "BATTERY_12V_CELL2_PCT",
-  V12_P3: "BATTERY_12V_CELL3_PCT",
-  V12_P4: "BATTERY_12V_CELL4_PCT",
+  V12_SOC: "BATTERY_12V_SOC",
+  V12_SOH: "BATTERY_12V_SOH",
   V12_FLAGS: "BATTERY_12V_FLAGS",
   LOCK: "OTA_LF_DOOR_LOCK",
   // motorista provável (posição do banco/espelhos salva no app) e última restauração do banco (app 1.3+)
@@ -174,12 +172,12 @@ const KEYS = {
 const PUSH_LIVE = "camera.seal_ao_vivo";
 const PUSH_ALERT = "camera.seal_alerta";
 
-// Células da bateria 12 V: [chave da tensão, chave do %, rótulo curto].
+// Células da bateria 12 V: [chave da tensão, rótulo curto].
 const V12_CELLS = [
-  ["V12_C1", "V12_P1", "1"],
-  ["V12_C2", "V12_P2", "2"],
-  ["V12_C3", "V12_P3", "3"],
-  ["V12_C4", "V12_P4", "4"],
+  ["V12_C1", "1"],
+  ["V12_C2", "2"],
+  ["V12_C3", "3"],
+  ["V12_C4", "4"],
 ];
 
 // Grupos da aba "Todos", na ordem da tela: os mesmos da tela Ajustes do app (SensorGroup), mais sentinela e conexão.
@@ -601,8 +599,9 @@ function viewCarro(c) {
     c.tile(KEYS.LAST_SENT, "Último envio"),
     c.trend(KEYS.V12, "Bateria 12 V", 48, { ...FULL, icon: "mdi:car-battery" }),
     c.tile(KEYS.DCDC, "DC-DC", { icon: "mdi:current-dc" }),
-    c.glance("Células 12 V (V)", V12_CELLS.map(([v, , n]) => [KEYS[v], n]), { columns: 4 }),
-    c.glance("Células 12 V (%)", V12_CELLS.map(([, p, n]) => [KEYS[p], n]), { columns: 4 }),
+    c.glance("Células 12 V (V)", V12_CELLS.map(([v, n]) => [KEYS[v], n]), { columns: 4 }),
+    c.tile(KEYS.V12_SOC, "Carga 12 V"),
+    c.tile(KEYS.V12_SOH, "Saúde 12 V", { icon: "mdi:battery-heart-variant" }),
     c.tile(KEYS.V12_FLAGS, "Estados 12 V", { icon: "mdi:car-battery" }),
     c.tile(KEYS.AWAKE, "Tempo acordado", { icon: "mdi:timer-outline" }),
     c.history(null, 24, [
@@ -1139,7 +1138,8 @@ function viewGraficos(c) {
   ]);
   const doze = c.section("12 V e motores", "mdi:car-battery", [
     c.stats("Bateria 12 V (14 dias)", 14, [[KEYS.V12]]),
-    c.stats("Células 12 V (14 dias)", 14, V12_CELLS.map(([v, , n]) => [KEYS[v], n])),
+    c.stats("Células 12 V (14 dias)", 14, V12_CELLS.map(([v, n]) => [KEYS[v], n])),
+    c.stats("Carga 12 V (14 dias)", 14, [[KEYS.V12_SOC]]),
     c.history("Motores (24 h)", 24, [
       [KEYS.M_REAR, "Motor T"],
       [KEYS.M_FRONT, "Motor D"],

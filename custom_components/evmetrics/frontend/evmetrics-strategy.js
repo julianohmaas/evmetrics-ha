@@ -47,6 +47,8 @@ const KEYS = {
   PACK_TMIN: "BATTERY_TEMP_MIN_C",
   PACK_TMAX: "BATTERY_TEMP_MAX_C",
   BMS_DELTA_FULL: "BMS_DELTA_FULL_MV",
+  CELL_AVG_FULL: "BATTERY_CELL_AVG_FULL_MV",
+  CELL_SUM_FULL: "BATTERY_CELL_SUM_FULL_V",
   BMS_DELTA_REST: "BMS_DELTA_REST_MV",
   BMS_DELTA_LOAD: "BMS_DELTA_LOAD_MV",
   BMS_WEAK_LOAD_NUM: "BMS_WEAK_CELL_LOAD_NUM",
@@ -959,6 +961,8 @@ function viewEnergia(c) {
   // snapshots comparáveis, dispersão do balanceamento e ranking célula a célula
   const diagKeys = [
     [KEYS.BMS_DELTA_FULL, "Δ no topo (≥99%)", "mdi:delta"],
+    [KEYS.CELL_AVG_FULL, "Média das células no topo", "mdi:approximately-equal"],
+    [KEYS.CELL_SUM_FULL, "Soma das células no topo", "mdi:sigma"],
     [KEYS.BMS_DELTA_REST, "Δ em repouso", "mdi:delta"],
     [KEYS.BMS_DELTA_LOAD, "Δ sob carga (≥50 kW)", "mdi:delta"],
     [KEYS.BMS_WEAK_LOAD_NUM, "Célula mín. sob carga", "mdi:numeric"],
@@ -1115,6 +1119,10 @@ function viewGraficos(c) {
       ],
       { period: "week", stat_types: ["max"] }
     ),
+    c.stats("Média das células no topo (90 dias)", 90, [[KEYS.CELL_AVG_FULL, "Média no topo"]], {
+      period: "week",
+      stat_types: ["max"],
+    }),
     c.stats(
       "Evolução do balanceamento (90 dias)",
       90,

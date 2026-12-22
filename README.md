@@ -38,7 +38,7 @@ O dashboard não fica gravado no seu HA: ele é gerado na hora pela *strategy* `
 pacote muda o dashboard sozinha, e um sensor novo do app aparece pelo menos na aba **Todos**.
 
 Abas: **Carro** (visão geral com a imagem do carro, mapa, portas e janelas, 12 V), **Sentinela**, **Energia**
-(bateria, células, BMS, recarga), **Condução** (modos, motores, pneus, viagem), **Gráficos** e **Todos** (todas as
+(bateria, células, acumulados, recarga), **Condução** (modos, motores, pneus, viagem), **Gráficos** e **Todos** (todas as
 entidades do carro por sistema; o que o pacote ainda não conhece fica em **Outros**). No computador as abas usam 3
 colunas de alturas parecidas; no celular viram uma coluna só, na mesma ordem.
 

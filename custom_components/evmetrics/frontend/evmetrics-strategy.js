@@ -84,7 +84,7 @@ const KEYS = {
   V12: "OTA_BATTERY_POWER_VOLTAGE",
   AWAKE: "BODYWORK_BATTERY_POWER",
   DCDC: "ENERGY_DC_WORK_MODE",
-  // bateria 12 V LFP 4S: tensão das células (app 1.6+), carga e saúde (app 1.7+) e máscara de estados
+  // bateria 12 V LFP 4S: tensão das células, carga, saúde e máscara de estados (entidades desde o app 1.9)
   V12_C1: "BATTERY_12V_CELL1_V",
   V12_C2: "BATTERY_12V_CELL2_V",
   V12_C3: "BATTERY_12V_CELL3_V",
@@ -125,6 +125,13 @@ const KEYS = {
   LIMIT: "CHARGING_STOP_QUANTITY_SETTING",
   FULL_H: "CHARGING_FULL_REST_HOUR",
   FULL_MIN: "CHARGING_FULL_REST_MINUTE",
+  // rede AC medida pelo carregador de bordo durante a recarga (app 1.9+)
+  AC_KW: "CHARGING_AC_KW",
+  AC_V: "CHARGING_AC_V",
+  AC_A: "CHARGING_AC_A",
+  AC_LIMIT: "CHARGING_WALLBOX_LIMIT_A",
+  AC_ENERGY: "CHARGING_AC_ENERGY_KWH",
+  AC_TEMP_OBC: "CHARGING_ONBOARD_TEMP_C",
   LAST_CHARGE: "last_charge",
   CHARGE_EVENT: "charge_event",
   // motores
@@ -185,7 +192,7 @@ const V12_CELLS = [
 // Grupos da aba "Todos", na ordem da tela: os mesmos da tela Ajustes do app (SensorGroup), mais sentinela e conexão.
 const GROUPS = {
   bateria: ["Bateria e energia", "mdi:battery-high"],
-  celulas: ["Células (CAN)", "mdi:battery-heart-variant"],
+  celulas: ["Células", "mdi:battery-heart-variant"],
   recarga: ["Recarga", "mdi:ev-station"],
   viagem: ["Viagem", "mdi:map-marker-distance"],
   conducao: ["Condução", "mdi:steering"],
@@ -212,7 +219,7 @@ const GROUP_RULES = [
   ],
   ["viagem", /^(statistic_(total_mileage|dd_mileage|driving_time|total_elec)|instrument_dd_last_50km)/],
   ["conducao", /^(gearbox_|speed_|sensor_|set_dr_|energy_(operation|road)|engine_power$|bodywork_steering|adas_|drive_mode$|instrument_2in1_fault)/],
-  ["carroceria", /^(bodywork_|body_|driver_|ac_|light_|ota_|energy_dc|instrument_dd_|can_|battery_12v_)/],
+  ["carroceria", /^(bodywork_|body_|driver_|ac_|compressor_|light_|ota_|energy_dc|instrument_dd_|can_|battery_12v_)/],
 ];
 
 /** Grupo da aba "Todos" para a chave do app. */
@@ -323,6 +330,13 @@ class Ctx {
       conditions: [{ condition: "state", entity: row.entity, state_not: ["unknown", "unavailable"] }],
       row,
     }));
+  }
+
+  /** Cartão que só aparece com a entidade acima de um valor; some se a chave não existe. */
+  above(card, key, value) {
+    const entity = this.id(key);
+    if (!card || !entity) return null;
+    return { ...card, visibility: [{ condition: "numeric_state", entity, above: value }] };
   }
 
   /** Seção com cabeçalho; some se não sobrou nenhum cartão. */
@@ -837,7 +851,7 @@ function viewEnergia(c) {
     c.tile(KEYS.DISCH_MAX, "Descarga máx.", { icon: "mdi:battery-arrow-down" }),
     c.tile(KEYS.CHG_MAX, "Recarga máx.", { icon: "mdi:battery-arrow-up" }),
     c.entities("Saúde", [
-      [KEYS.SOH, "SOH (BYD)", "mdi:heart-pulse"],
+      [KEYS.SOH, "SOH", "mdi:heart-pulse"],
       [KEYS.SOH_CALC, "SOH calculado", "mdi:calculator-variant"],
       [KEYS.CAPACITY, "Capacidade", "mdi:battery-heart-variant"],
     ]),
@@ -863,7 +877,7 @@ function viewEnergia(c) {
   );
   const ultima = c.entities("Última recarga", [
     c.id(KEYS.LAST_CHARGE) ? { entity: c.id(KEYS.LAST_CHARGE), name: "Energia (pack)", icon: "mdi:lightning-bolt" } : null,
-    c.attr(KEYS.LAST_CHARGE, "kwh_byd", "Energia (BYD)", "kWh"),
+    c.attr(KEYS.LAST_CHARGE, "kwh_byd", "Energia (variação da carga)", "kWh"),
     c.attr(KEYS.LAST_CHARGE, "soc_start", "SOC início", "%"),
     c.attr(KEYS.LAST_CHARGE, "soc_end", "SOC fim", "%"),
     c.attr(KEYS.LAST_CHARGE, "duration_min", "Duração", "min"),
@@ -890,6 +904,22 @@ function viewEnergia(c) {
       KEYS.CHARGING,
       "on"
     ),
+    // só na recarga AC: na DC a rede fica em 0 e fora da recarga o app não lê o carregador de bordo
+    c.above(
+      c.entities(
+        "Rede elétrica",
+        c.knownRows([
+          [KEYS.AC_KW, "Potência", "mdi:transmission-tower"],
+          [KEYS.AC_V, "Tensão", "mdi:sine-wave"],
+          [KEYS.AC_A, "Corrente", "mdi:current-ac"],
+          [KEYS.AC_LIMIT, "Limite do wallbox", "mdi:speedometer"],
+          [KEYS.AC_ENERGY, "Energia da rede", "mdi:lightning-bolt"],
+          [KEYS.AC_TEMP_OBC, "Carregador de bordo", "mdi:thermometer"],
+        ])
+      ),
+      KEYS.AC_KW,
+      0
+    ),
     c.tile(KEYS.CHARGING, "Carregando"),
     c.tile(KEYS.PLUG, "Plugue"),
     c.known(c.tile(KEYS.GUN, "Conector", { icon: "mdi:ev-plug-ccs2" })),
@@ -907,7 +937,7 @@ function viewEnergia(c) {
       ...c.rows([
         [KEYS.CAN_MIN_NUM, "Nº da mínima", "mdi:numeric"],
         [KEYS.CAN_MAX_NUM, "Nº da máxima", "mdi:numeric"],
-        [KEYS.BYD_DELTA, "Diferença (BYD)", "mdi:delta"],
+        [KEYS.BYD_DELTA, "Diferença máx. − mín.", "mdi:delta"],
         [KEYS.TEMP_MIN, "Temperatura mín."],
         [KEYS.TEMP_AVG, "Temperatura média"],
         [KEYS.TEMP_MAX, "Temperatura máx."],
@@ -915,8 +945,8 @@ function viewEnergia(c) {
       ...c.knownRows([
         [KEYS.CAN_STDDEV, "Desvio padrão", "mdi:sigma"],
         [KEYS.CAN_WEAK_GAP, "Queda da mínima", "mdi:arrow-collapse-down"],
-        [KEYS.PACK_TMIN, "Temperatura mín. (CAN)"],
-        [KEYS.PACK_TMAX, "Temperatura máx. (CAN)"],
+        [KEYS.PACK_TMIN, "Temperatura mín. do pack"],
+        [KEYS.PACK_TMAX, "Temperatura máx. do pack"],
       ]),
     ]),
   ]);
@@ -983,7 +1013,7 @@ function viewEnergia(c) {
     .filter((k) => k.startsWith("bms_") && !shownDiag.has(k))
     .sort();
   const bms = bmsKeys.length
-    ? c.section("BMS", "mdi:chip", [
+    ? c.section("Acumulados da bateria", "mdi:chip", [
         c.entities(null, bmsKeys.map((k) => ({ entity: c.map[k], name: c.shortName(c.map[k]) }))),
       ])
     : null;
@@ -1048,8 +1078,8 @@ function viewConducao(c) {
     c.knownRows([
       [KEYS.M_REAR, "Motor"],
       [KEYS.IPM_REAR, "Inversor"],
-      [KEYS.CAN_M_REAR, "Motor (CAN)"],
-      [KEYS.CAN_INV_REAR, "Inversor (CAN)"],
+      [KEYS.CAN_M_REAR, "Motor (estator)"],
+      [KEYS.CAN_INV_REAR, "Inversor (fase mais quente)"],
       [KEYS.RPM_REAR, "Rotação", "mdi:rotate-right"],
       [KEYS.TQ_REAR, "Torque", "mdi:cog"],
       [KEYS.TQ_REAR_TARGET, "Torque alvo", "mdi:cog-outline"],
@@ -1063,8 +1093,8 @@ function viewConducao(c) {
     c.knownRows([
       [KEYS.M_FRONT, "Motor"],
       [KEYS.IPM_FRONT, "Inversor"],
-      [KEYS.CAN_M_FRONT, "Motor (CAN)"],
-      [KEYS.CAN_INV_FRONT, "Inversor (CAN)"],
+      [KEYS.CAN_M_FRONT, "Motor (estator)"],
+      [KEYS.CAN_INV_FRONT, "Inversor (fase mais quente)"],
       [KEYS.RPM_FRONT, "Rotação", "mdi:rotate-right"],
       [KEYS.TQ_FRONT, "Torque", "mdi:cog"],
       [KEYS.I_FRONT, "Corrente", "mdi:current-ac"],
@@ -1098,7 +1128,7 @@ function viewGraficos(c) {
   const uso = c.section("Uso", "mdi:chart-bar", [
     change("Percurso diário", 30, "day", [[KEYS.ODO, "km"]]),
     change("Energia consumida por dia", 30, "day", [[KEYS.CONS_TOTAL, "kWh"]]),
-    change("Energia carregada vs. descarregada (BMS)", 30, "day", [
+    change("Energia carregada vs. descarregada", 30, "day", [
       [KEYS.BMS_CHARGE_KWH, "Carregada"],
       [KEYS.BMS_DISCHARGE_KWH, "Descarregada"],
     ]),

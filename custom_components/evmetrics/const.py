@@ -40,4 +40,7 @@ BLUEPRINT_FOLDER = "evmetrics"
 # 1.6: células da bateria 12 V (battery_12v_cell1..4_v, battery_12v_flags).
 # 1.7: carga e saúde da 12 V (battery_12v_soc, battery_12v_soh), no lugar dos battery_12v_cell1..4_pct do 1.6.
 # 1.8: média e soma das células no topo (battery_cell_avg_full_mv, battery_cell_sum_full_v), balanceamento geral.
-MIN_APP_VERSION = "1.8"
+# 1.9: a 12 V (acima) passa mesmo a existir no HA: o 1.6 e o 1.7 só punham os valores no estado, sem o Discovery. Entram
+#      também a rede AC na recarga (charging_ac_*, charging_wallbox_limit_a, charging_onboard_*) e a rotação e corrente
+#      do compressor (compressor_*).
+MIN_APP_VERSION = "1.9"

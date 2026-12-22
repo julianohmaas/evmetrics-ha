@@ -128,8 +128,8 @@ test("Todos: grupos por sistema em 3 colunas, chave desconhecida em Outros e sem
   assert.deepEqual(group("Outros"), ["sensor.byd_seal_chave_nova_do_app"]);
   assert.ok(group("Bateria e energia").includes("sensor.byd_seal_bms_charge_count"));
   assert.ok(group("Bateria e energia").includes("sensor.byd_seal_real_range"));
-  assert.ok(group("Células (CAN)").includes("sensor.byd_seal_bms_delta_full_mv"));
-  assert.ok(group("Células (CAN)").includes("sensor.byd_seal_bms_balance_gain_30d"));
+  assert.ok(group("Células").includes("sensor.byd_seal_bms_delta_full_mv"));
+  assert.ok(group("Células").includes("sensor.byd_seal_bms_balance_gain_30d"));
   assert.ok(group("Motores").includes("sensor.byd_seal_uds_rear_rpm"));
   assert.ok(group("Motores").includes("sensor.byd_seal_charging_driver_motor_current"), "corrente do motor não é recarga");
   assert.ok(group("Recarga").includes("binary_sensor.byd_seal_charging"));
@@ -220,7 +220,7 @@ test("abas em 3 colunas: seções empilhadas e larguras certas nas seções de 2
   v.device_id = "dev1";
   const hass = hassWith(v);
   hass.devices = { dev1: { name: "BYD Seal" } };
-  hass.states["sensor.byd_seal_bms_charge_count"].attributes.friendly_name = "BYD Seal Recargas (BMS)";
+  hass.states["sensor.byd_seal_bms_charge_count"].attributes.friendly_name = "BYD Seal Nº de recargas";
   for (const e of ["camera.seal_ao_vivo", "camera.seal_alerta"]) hass.states[e] = { entity_id: e, state: "idle" };
   const d = await generateDashboard({}, hass);
   const view = (p) => d.views.find((x) => x.path === p);
@@ -244,7 +244,7 @@ test("abas em 3 colunas: seções empilhadas e larguras certas nas seções de 2
   const hist = view("energia").sections.find((s) => headings(s)[0] === "Últimas 24 h");
   assert.equal(hist.column_span, 2);
   assert.deepEqual(hist.cards.slice(1).map((x) => x.grid_options.columns), [12, 12, "full"]);
-  assert.ok(under(view("energia"), "BMS")[0].entities.some((x) => x.name === "Recargas (BMS)"));
+  assert.ok(under(view("energia"), "Acumulados da bateria")[0].entities.some((x) => x.name === "Nº de recargas"));
   const saude = under(view("energia"), "Saúde das células e balanceamento");
   assert.equal(saude.length, 2, "resumo escalar + cartão markdown de diagnóstico");
   assert.equal(saude[1].type, "markdown");
@@ -331,4 +331,19 @@ test("sem as células da 12 V (app antigo) os cartões somem", async () => {
   const d = await generateDashboard({}, hassWith(v));
   check(d, v);
   assert.ok(!JSON.stringify(d).includes("Células 12 V"));
+});
+
+test("rede AC da recarga: cartão só com potência da rede acima de 0", async () => {
+  const v = vehicle(["SOC", "CHARGING", "CHARGE_POWER", "AC_KW", "AC_V", "AC_A", "AC_LIMIT", "AC_ENERGY", "AC_TEMP_OBC", "COMPRESSOR_RPM"]);
+  const d = await generateDashboard({}, hassWith(v));
+  check(d, v);
+  const recarga = JSON.stringify(d.views.find((x) => x.path === "energia"));
+  assert.match(recarga, /"title":"Rede elétrica"/);
+  assert.match(recarga, /"condition":"numeric_state","entity":"sensor\.byd_seal_charging_ac_kw","above":0/);
+
+  // app antigo, sem as chaves: o cartão não aparece
+  const old = vehicle(["SOC", "CHARGING", "CHARGE_POWER"]);
+  const dOld = await generateDashboard({}, hassWith(old));
+  check(dOld, old);
+  assert.ok(!JSON.stringify(dOld).includes("Rede elétrica"));
 });
